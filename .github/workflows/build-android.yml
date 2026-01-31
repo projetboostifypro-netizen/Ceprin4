@@ -1,0 +1,48 @@
+name: Build Nanopay APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '20'
+
+    - name: Install dependencies
+      run: npm install
+
+    - name: Build Ionic app
+      run: ionic build
+
+    - name: Add Capacitor Android
+      run: npx cap add android || echo "Android déjà ajouté"
+
+    - name: Copy assets
+      run: |
+        mkdir -p android/app/src/main/assets
+        cp -r assets/* android/app/src/main/assets/
+
+    - name: Sync Capacitor
+      run: npx cap sync android
+
+    - name: Build APK debug
+      run: |
+        cd android
+        ./gradlew assembleDebug
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: nanopay-apk
+        path: android/app/build/outputs/apk/debug/app-debug.apk
